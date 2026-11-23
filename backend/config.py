@@ -9,7 +9,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 
 class Settings(BaseSettings):
-    mongodb_uri: str = "mongodb://127.0.0.1:27017"
+    mongodb_uri: str = "mongodb://127.0.0.1:27018"
     mongo_database: str = "promptwars_clearday"
     mongo_collection: str = "saved_plans"
     openai_api_key: str | None = None

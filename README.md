@@ -16,13 +16,13 @@ ClearDay is a GenAI-powered winter smog and urban air-quality assistant for fami
 frontend/       React + TypeScript single-page app, Tailwind styles, Vite config
 backend/        FastAPI routes, models, settings, Python dependencies
 database/       Async MongoDB connection, validation, indexes, and saved-plan storage
-dev.js          Starts Vite and FastAPI together for local development
+dev.js          Starts Vite, Node, FastAPI, and ClearDay's isolated MongoDB
 .env.example    Local settings template without credentials
 ```
 
 ## Run locally
 
-Requirements: Node.js 20.19 or later, Python 3.11 or later, npm, and a running MongoDB deployment. MongoDB Server is installed in the current development environment.
+Requirements: Node.js 20.19 or later, Python 3.11 or later, npm, and MongoDB Server (`mongod`). `npm start` launches a dedicated ClearDay MongoDB process on `127.0.0.1:27018` with its own `database/clearday-data` storage directory. It does not reuse the default MongoDB port or the existing `database/data` directory.
 
 In PowerShell, from the project root:
 
@@ -37,7 +37,7 @@ npm start
 
 Open <http://127.0.0.1:5173>. The Node.js API gateway listens at port `4174`, and the FastAPI OpenAPI interface is at <http://127.0.0.1:4175/docs>. `npm start` launches Vite, the Node gateway, and FastAPI. Vite proxies `/api` calls to Node; the gateway limits request bodies and forwards API traffic to FastAPI.
 
-MongoDB defaults to `mongodb://127.0.0.1:27017`. ClearDay stores data in its own `promptwars_clearday.saved_plans` database and collection, separate from other databases on that MongoDB server. Set `MONGODB_URI` in the ignored root `.env` to use another local server or an Atlas connection string. `MONGO_DATABASE` can override the database name. At startup, the backend creates the collection and its indexes.
+ClearDay defaults to its own MongoDB server at `mongodb://127.0.0.1:27018`, database `promptwars_clearday`, with storage under `database/clearday-data`. Port `27018` and that data directory keep it separate from other local MongoDB projects. The startup script refuses to connect to a different local MongoDB port. If port `27018` is occupied, it stops with an error instead of connecting to an unknown database. To view ClearDay in Compass, add a connection to `mongodb://127.0.0.1:27018`. Set `MONGO_DATABASE` to change its database name. Configure an Atlas URI in `MONGODB_URI` only when you intentionally want a remote deployment.
 
 ### Enable GenAI
 
