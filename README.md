@@ -37,7 +37,7 @@ npm start
 
 Open <http://127.0.0.1:5173>. The Node.js API gateway listens at port `4174`, and the FastAPI OpenAPI interface is at <http://127.0.0.1:4175/docs>. `npm start` launches Vite, the Node gateway, and FastAPI. Vite proxies `/api` calls to Node; the gateway limits request bodies and forwards API traffic to FastAPI.
 
-MongoDB defaults to `mongodb://127.0.0.1:27017`. Set `MONGODB_URI` in the ignored root `.env` to use another local server or an Atlas connection string. At startup, the backend creates the `clearday.saved_plans` collection and its indexes.
+MongoDB defaults to `mongodb://127.0.0.1:27017`. ClearDay stores data in its own `promptwars_clearday.saved_plans` database and collection, separate from other databases on that MongoDB server. Set `MONGODB_URI` in the ignored root `.env` to use another local server or an Atlas connection string. `MONGO_DATABASE` can override the database name. At startup, the backend creates the collection and its indexes.
 
 ### Enable GenAI
 
