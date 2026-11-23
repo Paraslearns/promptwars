@@ -1,61 +1,14 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7f3">
-  <meta name="description" content="A practical, family-friendly winter air quality plan built around your location and daily routine.">
-  <title>ClearDay — breathe easier, plan smarter</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to main content</a>
-  <div class="shell">
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="#main"><span class="brand-icon" aria-hidden="true">✳</span><span>clearday</span></a>
-      <p class="side-label">YOUR AIR, YOUR DAY</p>
-      <nav class="side-nav"><a class="nav-link active" href="#main" aria-current="page"><span aria-hidden="true">◷</span> Today's plan</a><a class="nav-link" href="#guide"><span aria-hidden="true">⌂</span> Cleaner indoors</a><a class="nav-link" href="#actions"><span aria-hidden="true">↗</span> Small changes</a><button class="nav-link nav-button" id="open-saved" type="button"><span aria-hidden="true">▤</span> Saved plans</button></nav>
-      <div class="sidebar-spacer"></div>
-      <div class="side-note"><span aria-hidden="true">✧</span><b>One day at a time.</b><p>Small choices can protect the people you love and support cleaner streets.</p></div>
-      <div class="sidebar-foot"><span class="privacy-dot" id="db-dot" aria-hidden="true"></span><span id="db-status">MongoDB connection checking</span></div>
-    </aside>
-
-    <main id="main" class="main">
-      <header class="topbar"><span class="breadcrumb">YOUR SPACE <span>/</span> <b>WINTER AIR PLAN</b></span><div class="top-actions"><span class="today-date" id="today-date"></span><button type="button" class="help-button" id="about-button" aria-label="About ClearDay">?</button></div></header>
-      <section class="hero"><div class="hero-copy"><div class="eyebrow"><span aria-hidden="true">✳</span> A LITTLE MORE CLARITY FOR HAZY DAYS</div><h1>Make room for<br><em>an easier breath.</em></h1><p>A calmer plan for your family, your neighborhood, and the air you share.</p></div><div class="hero-illustration" aria-hidden="true"><div class="sky-orb"></div><div class="sun"></div><div class="hill hill-back"></div><div class="hill hill-front"></div><div class="city city-one"><i></i><i></i><i></i><i></i></div><div class="city city-two"><i></i><i></i><i></i><i></i></div><div class="air-line line-one"></div><div class="air-line line-two"></div><div class="air-line line-three"></div><span class="bird bird-one">⌁</span><span class="bird bird-two">⌁</span><span class="leaf">❧</span></div></section>
-
-      <section class="location-panel" aria-label="Location and air quality">
-        <div class="location-info"><span class="location-pin" aria-hidden="true">⌖</span><div><span class="micro-label">YOUR LOCAL AIR OUTLOOK</span><div class="location-name" id="location-name">Delhi, India</div></div></div>
-        <form class="location-form" id="location-form"><label class="sr-only" for="city-input">City or place</label><input id="city-input" name="city" value="Delhi" placeholder="Enter a city" autocomplete="address-level2" maxlength="80"><button type="submit" class="location-button">Update <span aria-hidden="true">↗</span></button></form>
-        <button type="button" id="use-location" class="gps-button"><span aria-hidden="true">◎</span> Use my location</button>
-        <div class="air-reading" id="air-reading" aria-live="polite" aria-busy="true"><span class="reading-dot"></span><span>Checking local outlook…</span></div>
-      </section>
-      <p class="data-disclaimer" id="data-disclaimer">Modelled regional forecast, not a roadside monitor. Forecasts can differ from local measurements.</p>
-
-      <section class="workspace-grid">
-        <div class="left-stack">
-          <section class="card context-card" aria-labelledby="context-title"><div class="card-heading"><div><span class="overline">THE PEOPLE &amp; PLACES YOU CARE ABOUT</span><h2 id="context-title">Shape today's advice</h2></div><span class="heading-icon" aria-hidden="true">✧</span></div>
-            <form id="plan-form">
-              <fieldset class="context-block"><legend>Who are we planning for?</legend><div class="choice-grid"><label class="choice"><input type="checkbox" name="household" value="children"><span class="choice-mark">♧</span><span>Children</span></label><label class="choice"><input type="checkbox" name="household" value="older adult"><span class="choice-mark">◌</span><span>Older adult</span></label><label class="choice"><input type="checkbox" name="household" value="asthma or heart/lung condition"><span class="choice-mark">♡</span><span>Heart or lung condition</span></label><label class="choice"><input type="checkbox" name="household" value="outdoor worker"><span class="choice-mark">↗</span><span>Outdoor worker</span></label></div></fieldset>
-              <fieldset class="context-block lifestyle-block"><legend>What's part of your usual day?</legend><div class="chip-row"><label class="toggle-chip"><input type="checkbox" name="routine" value="school or childcare commute"><span>School run</span></label><label class="toggle-chip"><input type="checkbox" name="routine" value="commute by road or transit"><span>Daily commute</span></label><label class="toggle-chip"><input type="checkbox" name="routine" value="outdoor exercise"><span>Outdoor activity</span></label><label class="toggle-chip"><input type="checkbox" name="routine" value="cooking on a gas or solid-fuel stove"><span>Home cooking</span></label><label class="toggle-chip"><input type="checkbox" name="routine" value="limited budget or no air purifier"><span>Limited budget</span></label></div></fieldset>
-              <div class="context-bottom"><label class="field-label" for="home-setup">At home, we have</label><select id="home-setup"><option value="no air cleaner; use low-cost steps">No air cleaner</option><option value="a portable HEPA air cleaner">A HEPA air cleaner</option><option value="a recirculating air conditioner or HVAC filter">AC or HVAC filter</option><option value="windows that must stay open for ventilation">Limited ventilation options</option></select><button type="submit" class="primary-button" id="make-plan"><span>Make my day plan</span><span aria-hidden="true">↗</span></button></div>
-            </form>
-          </section>
-
-          <section class="card plan-card" aria-labelledby="plan-title" aria-live="polite" aria-busy="false"><div class="card-heading plan-heading"><div><span class="overline">A PLAN FOR TODAY</span><h2 id="plan-title">Your thoughtful next steps</h2></div><span class="plan-icon" aria-hidden="true">✳</span></div><div id="plan-content" class="plan-content"><div class="welcome-state"><div class="welcome-mark" aria-hidden="true">↗</div><div><b>Your day, made a little easier.</b><p>Choose the people and routines that matter. I'll pair that context with your local air outlook.</p></div></div><button id="starter-plan" class="soft-button" type="button">Create a plan for Delhi <span aria-hidden="true">→</span></button></div><div class="ai-status" id="ai-status"><span class="status-dot"></span><span>Ready when you are</span></div></section>
-        </div>
-
-        <div class="right-stack">
-          <section class="card guide-card" id="guide"><div class="card-heading"><div><span class="overline">A CLEANER CORNER OF HOME</span><h2>Start indoors</h2></div><span class="home-icon" aria-hidden="true">⌂</span></div><div class="guide-list"><article class="guide-item"><span class="guide-number">01</span><div><h3>Make one room your clean-air space</h3><p>Close windows when outdoor particles are high. A correctly sized HEPA cleaner can lower particles in that room; keep its filter maintained.</p></div></article><article class="guide-item"><span class="guide-number">02</span><div><h3>Keep indoor smoke out</h3><p>Avoid incense, candles, and smoking indoors. When cooking, use an exhaust hood vented outdoors if you have one.</p></div></article><article class="guide-item"><span class="guide-number">03</span><div><h3>Ventilate when outside air improves</h3><p>Check the hourly outlook before airing rooms. Balance ventilation with heat, safety, and any cooking or heating fumes at home.</p></div></article></div><div class="guide-foot"><span aria-hidden="true">✦</span> Choose the steps that fit your home and budget.</div></section>
-          <section class="impact-card" id="actions"><div class="impact-icon" aria-hidden="true">↗</div><div><span class="overline">YOUR CHOICES HAVE TWO PATHS</span><h2>Protect today. Shift tomorrow.</h2><p>Cleaner indoor air can reduce what your household breathes. Walking, transit, and less idling can reduce vehicle emissions per trip. One household's actions do not change the neighborhood AQI alone.</p><div class="impact-key"><span><i class="key-personal"></i> Personal exposure</span><span><i class="key-community"></i> Shared emissions</span></div></div></section>
-          <section class="source-card"><span class="source-lock" aria-hidden="true">◈</span><p><b>Location is used only for the forecast.</b><br>Open-Meteo receives your place or coordinates. ClearDay does not save your location.</p></section>
-        </div>
-      </section>
-      <footer class="page-footer"><span>Care for your air. Care for each other.</span><button id="sources-button" class="footer-button" type="button">Sources &amp; how this works</button></footer>
-    </main>
-  </div>
-  <dialog id="info-dialog" aria-labelledby="dialog-title"><div class="dialog-head"><span class="dialog-brand">✳ clearday</span><button id="dialog-close" class="help-button" aria-label="Close">×</button></div><h2 id="dialog-title">Built for clearer choices.</h2><div id="dialog-copy" class="dialog-copy"></div><button class="primary-button dialog-ok" id="dialog-ok">Got it <span aria-hidden="true">↗</span></button></dialog>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7f3" />
+    <meta name="description" content="A family-friendly winter air-quality plan built around your location and daily routine." />
+    <title>ClearDay — Breathe easier, plan smarter</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

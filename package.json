@@ -2,15 +2,12 @@
   "name": "clearday-winter-air-assistant",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "backend",
-    "database"
-  ],
-  "description": "A GenAI-powered, family-friendly winter air-quality planning assistant",
+  "workspaces": ["frontend"],
+  "description": "ClearDay: a FastAPI, React, TypeScript, Tailwind, and MongoDB winter air-quality assistant",
   "scripts": {
     "start": "node dev.js",
-    "start:frontend": "node frontend/server.js",
-    "start:backend": "node backend/server.js"
+    "dev": "node dev.js",
+    "build": "npm run build --workspace frontend"
   },
   "engines": {
     "node": ">=20.19"
