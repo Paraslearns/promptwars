@@ -37,7 +37,7 @@ npm start
 
 Open <http://127.0.0.1:5173>. The Node.js API gateway listens at port `4174`, and the FastAPI OpenAPI interface is at <http://127.0.0.1:4175/docs>. `npm start` launches Vite, the Node gateway, and FastAPI. Vite proxies `/api` calls to Node; the gateway limits request bodies and forwards API traffic to FastAPI.
 
-ClearDay defaults to its own MongoDB server at `mongodb://127.0.0.1:27018`, database `promptwars_clearday`, with storage under `database/clearday-data`. Port `27018` and that data directory keep it separate from other local MongoDB projects. The startup script refuses to connect to a different local MongoDB port. If port `27018` is occupied, it stops with an error instead of connecting to an unknown database. To view ClearDay in Compass, add a connection to `mongodb://127.0.0.1:27018`. Set `MONGO_DATABASE` to change its database name. Configure an Atlas URI in `MONGODB_URI` only when you intentionally want a remote deployment.
+ClearDay defaults to its own MongoDB server at `mongodb://127.0.0.1:27018`, database `clearday`, with storage under `database/clearday-data`. Port `27018` and that data directory keep it separate from other local MongoDB projects. The startup script refuses to connect to a different local MongoDB port. If port `27018` is occupied, it stops with an error instead of connecting to an unknown database. To view ClearDay in Compass, add a connection to `mongodb://127.0.0.1:27018`. Set `MONGO_DATABASE` to change its database name. Configure an Atlas URI in `MONGODB_URI` only when you intentionally want a remote deployment.
 
 ### Enable GenAI
 
