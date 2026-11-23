@@ -1,0 +1,12 @@
+{
+  "name": "clearday-winter-air-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A GenAI-powered, family-friendly winter air-quality planning assistant",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}

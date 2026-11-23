@@ -1,41 +1,75 @@
-# Goodplate
+# ClearDay
 
-Goodplate is a small, practical meal-planning assistant for students, shared households, and anyone who wants to answer the everyday question: “What can I make tonight?” It works from the ingredients a person already has, the time they have available, a rough budget, serving count, and optional dietary preferences.
+ClearDay is a GenAI-powered winter smog and urban-air assistant for families and communities. It turns a regional air-quality forecast plus a household's selected needs and routines into practical daily steps for reducing personal exposure and avoiding some local emissions.
 
-**Chosen vertical:** everyday meal planning and food-waste reduction. The challenge material supplied with this workspace did not include the official list of verticals or the submission-guide link, so this project uses meal planning as its stated vertical and avoids claiming an official category name.
+**Chosen vertical:** family and community support during severe winter smog and urban air pollution.
 
-## Approach and logic
+## How it works
 
-1. The person enters ingredients, selects 15, 30, or 45 minutes, chooses a per-serving budget, and sets servings and optional vegetarian, vegan, gluten-free, and dairy-free preferences.
-2. Goodplate filters a small, hand-written recipe catalogue by time, budget, and the selected dietary tags. It ranks the remaining recipes by ingredient overlap, budget fit, and time fit. Tied recipes are chosen at random to offer a little variety.
-3. The result gives an estimated time and cost, a scaled ingredient list, and straightforward cooking steps. Ingredients not found in the person's list can be added to a shopping list.
-4. Saved meals and the shopping list are stored in that browser's local storage. No account, API key, backend, or network request is needed for the planner.
-5. If nothing from the recipe catalogue fits, Goodplate offers a clearly labelled flexible pantry starting point using up to five of the entered ingredients.
+1. Enter a city or use the browser's optional location permission. The server geocodes city searches and retrieves an hourly air-quality forecast for the selected coordinates.
+2. Review the regional, modelled US AQI and PM2.5 reading. ClearDay labels it as a forecast, not a street-level sensor observation, and notes that readings vary within a city.
+3. Select relevant household groups, daily routines, and home ventilation or filter options.
+4. Choose **Make my day plan**. When an API key is configured, the local server sends the selected city, forecast snapshot, and chosen context to the OpenAI Responses API. The model is instructed to produce 3–5 practical actions, explain why each fits, and state whether its direct impact is on personal exposure or emissions. It must not invent numerical exposure reductions or claim a household action changes city AQI.
+5. If the GenAI service is not configured or unavailable, ClearDay provides a rules-based fallback plan. It still includes practical suggestions and safety caveats.
 
-This is a self-contained static website with plain HTML, CSS, and JavaScript. It has no build step, third-party dependencies, network calls, or remote fonts.
+The assistant prioritizes practical protection: adapting exercise and school routines on poor-air days, reducing indoor particle sources, using a suitable HEPA filter when one is available, and considering lower-emission travel when the air and journey make that appropriate. It does not tell people to walk or cycle into high pollution as an automatic substitute for driving.
 
-## Run it
+## Run locally
 
-Open `index.html` in a current browser. The application works as a local static page. For local hosting, run `python -m http.server 8000` from this folder and open `http://localhost:8000`.
+Requirements: Node.js 18.17 or later. No npm packages are required.
 
-## Assumptions and limits
+```powershell
+npm start
+```
 
-- Recipe costs and cooking times are rough examples, not live local pricing or guarantees. A listed cost is an estimated cost per serving; the result shows the approximate total for the selected servings.
-- Ingredient matching is a simple text-overlap heuristic. It cannot understand every synonym, pantry quantity, cooking skill, or substitution.
-- Dietary labels describe the sample recipes and their stated optional ingredients. The app cannot verify product labels, hidden ingredients, allergies, cross-contamination, or medical dietary needs. People with allergies must inspect every package and make their own safe decisions.
-- The fallback recipe is a flexible idea, not a tested recipe. Use safe food-handling practices and cook ingredients thoroughly.
-- Preferences, saved meals, and shopping items remain in browser local storage until cleared or browser data is removed. This is a single-device demo, not a synced household account.
-- No external AI service is called. The assistant uses deterministic rules and a small local recipe catalogue so it remains private, predictable, inexpensive, and usable without credentials.
+Open <http://127.0.0.1:4173>.
 
-## Accessibility and security
+### Enable GenAI
 
-The interface includes semantic page landmarks, labelled inputs, keyboard-operable controls, visible focus, a skip link, status announcements, and responsive layouts. Recipe and preference text is escaped before it is displayed. User data is not sent to a server. The app makes no claim that its suggestions are suitable for a specific medical condition.
+The API key must stay on the server. In PowerShell, set it in the current terminal session before starting the app:
+
+```powershell
+$env:OPENAI_API_KEY = "your-key"
+$env:OPENAI_MODEL = "gpt-5-mini"
+npm start
+```
+
+Or set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` in the server's deployment environment. Do not put a real key in source control, browser JavaScript, `index.html`, or a public `.env` file. `.env.example` contains placeholders only. API use may incur charges under the account's current API pricing.
+
+The server binds to `127.0.0.1` by default. The app is designed as a local demo. A public deployment needs an HTTPS host, appropriate request controls, and a reviewed privacy notice before accepting public traffic.
+
+## Personalization and direct impact
+
+The plan adapts to selected children, older adults, people with heart or lung conditions, outdoor workers, school runs, commutes, exercise, cooking, budget constraints, and home filtration or ventilation options. Users may leave every checkbox blank and still get general advice.
+
+Recommendations make two kinds of impact explicit:
+
+- **Personal exposure:** time spent in polluted outdoor air or particles that enter or are produced inside a room. Advice can help reduce exposure in some situations; it cannot guarantee clean air or a health outcome.
+- **Shared emissions:** for example, switching off an idling vehicle or replacing some solo-car travel can avoid some tailpipe emissions. The size of a community-wide effect depends on scale and other sources. ClearDay does not attribute a citywide AQI change to an individual.
+
+The assistant does not promise a specific AQI improvement, percentage reduction, or medical benefit. It cannot account for every block-level source, indoor sensor, building, or personal health need.
+
+## Data and privacy
+
+- ClearDay does not save your location, routines, or household selections. It does not include analytics or a database.
+- A typed city is sent through the local server to Open-Meteo's geocoding service. Selected coordinates are sent to Open-Meteo to fetch an air-quality forecast. Browser geolocation is requested only after a person chooses **Use my location**.
+- When GenAI is enabled and a person asks for a plan, the selected place name, air-quality snapshot, and selected household and routine context are sent to the OpenAI Responses API. The server sets `store: false`; this is not a promise about the provider's broader data-processing terms. See the provider's current privacy and retention policies before deployment. Do not include names, medical records, or other sensitive free text (the app has no free-text health field).
+- The OpenAI key is read from the server environment, never returned to the browser, and never written to logs.
+- The app uses a strict content security policy, same-origin API calls, request-size bounds, input allowlists, a small per-process AI-request limit, and no external runtime packages.
+
+## Air-quality data and references
+
+The regional forecast comes from the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api) and its [CAMS forecast sources](https://atmosphere.copernicus.eu/). Model resolution and accuracy vary by region; this is not a sensor observation. The displayed AQI is specifically the model's **US AQI** scale. Other countries may publish a national index with different thresholds. Open-Meteo requires attribution to it and the underlying CAMS data. For use outside a non-commercial demo, review the API's current [terms and usage options](https://open-meteo.com/en/pricing) and arrange any required commercial licence.
+
+Protective guidance is informed by the [US AirNow particle-pollution guide](https://www.airnow.gov/sites/default/files/2023-03/air-quality-guide-for-particle-pollution_0.pdf) and the [WHO information on personal interventions and risk communication](https://www.who.int/news-room/questions-and-answers/item/air-pollution-personal-interventions-and-risk-communication). Advice is intentionally general: follow local emergency alerts, building safety requirements, and any individual care plan from a clinician.
 
 ## Project files
 
-- `index.html` — page structure and accessible controls
-- `styles.css` — responsive visual design
-- `app.js` — matching, recipe display, saved meals, and shopping list
+- `index.html` — page structure, source and privacy disclosures
+- `styles.css` — responsive, keyboard-friendly interface
+- `app.js` — location, forecast, household context, and safe fallback plan
+- `server.js` — local static server, data proxy, and OpenAI Responses API integration
+- `.env.example` — safe placeholder configuration
 
 ## License
 

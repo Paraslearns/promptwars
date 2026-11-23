@@ -1,116 +1,114 @@
 (() => {
   'use strict';
 
-  const recipes = [
-    { id:'lemon-chickpeas', title:'Lemony chickpea & spinach bowls', time:15, cost:2.2, diets:['vegetarian','vegan','gluten-free','dairy-free'], tags:['hearty','bright','easy'], ingredients:['chickpeas','spinach','lemon','olive oil','garlic','rice'], amounts:['1 can chickpeas','2 handfuls spinach','½ lemon','1 tbsp olive oil','1 garlic clove','1 cup cooked rice'], steps:['Warm olive oil in a pan and soften the chopped garlic for a minute.','Add chickpeas, a pinch of salt, and a splash of water. Warm through for 5 minutes.','Fold in spinach until just wilted. Finish with lemon juice and zest.','Serve over warm rice. Add pepper and any herbs you have.'], description:'Golden chickpeas, soft greens, and a bright squeeze of lemon. Cozy without feeling heavy.' },
-    { id:'tomato-beans', title:'One-pan tomato & white beans', time:15, cost:1.8, diets:['vegetarian','vegan','gluten-free','dairy-free'], tags:['hearty','easy','budget'], ingredients:['white beans','tomatoes','garlic','onion','olive oil','spinach'], amounts:['1 can white beans','1 cup chopped tomatoes','1 garlic clove','½ onion','1 tbsp olive oil','1 handful spinach'], steps:['Soften chopped onion and garlic in olive oil over medium heat.','Add tomatoes and drained beans. Season and simmer for 8 minutes.','Stir through spinach until wilted. Taste and add a little vinegar or lemon if you have it.','Enjoy as is, or serve with bread or rice.'], description:'A savory, pantry-friendly skillet that makes a satisfying dinner with very little fuss.' },
-    { id:'sesame-rice', title:'Crispy sesame veggie rice', time:15, cost:2.4, diets:['vegetarian','vegan','dairy-free'], tags:['hearty','easy','use-it-up'], ingredients:['rice','eggs','frozen vegetables','soy sauce','sesame oil','garlic'], amounts:['2 cups cooked rice','2 eggs (optional)','1 cup mixed vegetables','1 tbsp soy sauce','1 tsp sesame oil','1 garlic clove'], steps:['Break up cold cooked rice with a fork. Chop garlic and set out any leftover vegetables.','Heat a little neutral oil in a pan. Scramble eggs if using, then set aside.','Stir-fry vegetables and garlic for 3–4 minutes. Add rice and let it crisp, stirring occasionally.','Season with soy sauce and sesame oil. Fold in the egg and finish with seeds or scallions.'], description:'A forgiving, quick-fry recipe made to welcome leftover rice and the last few vegetables.' },
-    { id:'peanut-noodles', title:'Quick peanut & lime noodles', time:20, cost:2.7, diets:['vegetarian','vegan','dairy-free'], tags:['bright','easy'], ingredients:['noodles','peanut butter','lime','soy sauce','carrot','cucumber'], amounts:['180 g noodles','2 tbsp peanut butter','1 lime','1 tbsp soy sauce','1 carrot','½ cucumber'], steps:['Cook noodles according to their packet. Save a mug of the cooking water.','Whisk peanut butter, lime juice, soy sauce, and a few spoonfuls of noodle water until silky.','Ribbon or grate the carrot and thinly slice the cucumber.','Drain the noodles, toss with sauce, and pile on the vegetables.'], description:'Tangy, creamy noodles with crunchy vegetables and a sauce that comes together in a minute.' },
-    { id:'lentil-soup', title:'Comforting tomato lentil soup', time:30, cost:1.6, diets:['vegetarian','vegan','gluten-free','dairy-free'], tags:['hearty','comfort','budget'], ingredients:['red lentils','tomatoes','onion','carrot','stock','cumin'], amounts:['¾ cup red lentils','1 cup chopped tomatoes','½ onion','1 carrot','3 cups vegetable stock','½ tsp cumin'], steps:['Dice the onion and carrot. Rinse the lentils under cool water.','Cook onion and carrot in a pot with a little oil for 5 minutes. Add cumin.','Stir in lentils, tomatoes, and stock. Simmer for 18–20 minutes until soft.','Season to taste. Blend a little for a thicker soup, if you like.'], description:'A warm, gently spiced bowl from affordable cupboard ingredients.' },
-    { id:'tray-bake', title:'Golden sweet potato tray bake', time:40, cost:2.9, diets:['vegetarian','vegan','gluten-free','dairy-free'], tags:['hearty','comfort'], ingredients:['sweet potato','chickpeas','red onion','paprika','olive oil','yogurt'], amounts:['1 medium sweet potato','½ can chickpeas','½ red onion','½ tsp paprika','1 tbsp olive oil','2 tbsp yogurt (optional)'], steps:['Heat the oven to 220°C / 425°F. Dice sweet potato and red onion.','Toss with drained chickpeas, olive oil, paprika, salt, and pepper on a tray.','Roast for 28–32 minutes, turning once, until the potato is tender.','Serve with yogurt or a squeeze of lemon, if you have either.'], description:'Sweet, savory, and mostly hands-off: just the thing for a slower evening.' },
-    { id:'crispy-potatoes', title:'Crispy potato & herby egg bowl', time:30, cost:2.1, diets:['vegetarian','gluten-free'], tags:['hearty','comfort'], ingredients:['potatoes','eggs','spinach','yogurt','mustard','dill'], amounts:['2 small potatoes','2 eggs','1 handful spinach','2 tbsp yogurt','½ tsp mustard','a little dill'], steps:['Cut potatoes into small cubes. Pan-fry in oil with the lid on for 12 minutes, turning now and then.','Remove the lid and cook until golden and crisp, 4–5 minutes more.','Boil or fry the eggs as you prefer. Wilt spinach in the warm pan.','Stir mustard into yogurt, spoon over the bowl, and add dill or any herbs.'], description:'A relaxed, filling plate with crunchy potatoes, greens, and a quick tangy dressing.' },
-    { id:'custom-pantry', title:'Your pantry, your way', time:15, cost:2, diets:['vegetarian','vegan','gluten-free','dairy-free'], tags:['easy','use-it-up'], ingredients:[], amounts:[], steps:[], description:'A simple template to turn your ingredients into a satisfying meal.', custom:true }
-  ];
-
+  const state = { place: {name:'Delhi', country:'India', latitude:28.6139, longitude:77.209}, air:null, usingForecast:false };
   const $ = (selector, root=document) => root.querySelector(selector);
   const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
-  const normalize = value => value.toLowerCase().replace(/[^a-z0-9\s-]/g,' ').replace(/\s+/g,' ').trim();
-  const state = { time:15, diets:new Set(), ingredients:[], budget:'any', servings:2, current:null, storageOK:true };
-  const storage = {
-    read(key, fallback) { try { const value=localStorage.getItem(key); return value ? JSON.parse(value) : fallback; } catch { state.storageOK=false; return fallback; } },
-    write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { state.storageOK=false; toast('Your browser could not save this change.'); } }
-  };
-  let savedMeals = storage.read('goodplate:saved', []);
-  let shoppingList = storage.read('goodplate:shopping', []);
   let toastTimer;
 
-  function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
-  function showDialog(title, html) { $('#dialog-title').textContent=title; $('#dialog-content').innerHTML=html; const d=$('#info-dialog'); if(!d.open) d.showModal(); }
-  function updateCount() { const raw=$('#ingredients').value.split(/[\n,;]/).map(normalize).filter(Boolean); $('#ingredient-count').textContent=`${raw.length} ${raw.length===1?'ingredient':'ingredients'}`; }
-  function getIngredients() { return [...new Set($('#ingredients').value.split(/[\n,;]/).map(normalize).filter(Boolean))]; }
-  function getMatchScore(recipe) {
-    const have=state.ingredients;
-    const covered=recipe.ingredients.filter(item=>have.some(input=>input.includes(item)||item.includes(input))).length;
-    const base=covered*5 + 4;
-    const budgetLimit=state.budget==='low'?3:state.budget==='medium'?6:Infinity;
-    return base + (recipe.cost<=budgetLimit?2:-2) + (recipe.custom?-3:0);
+  async function requestJSON(url, options) {
+    const response = await fetch(url, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+    return data;
   }
-  function matches(recipe) {
-    if(state.diets.has('vegan')&&!recipe.diets.includes('vegan')) return false;
-    if(state.diets.has('vegetarian')&&!recipe.diets.some(d=>d==='vegetarian'||d==='vegan')) return false;
-    for(const diet of ['gluten-free','dairy-free']) if(state.diets.has(diet)&&!recipe.diets.includes(diet)) return false;
-    if(recipe.custom) return true;
-    if(recipe.time>state.time) return false;
-    if(state.budget==='low'&&recipe.cost>3) return false;
-    return true;
+  function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),3000); }
+  function classifyAQI(value) {
+    if (value===null||!Number.isFinite(value)) return {label:'No reading',level:'unknown',action:'Check local alerts'};
+    if(value<=50)return{label:'Good',level:'good',action:'Usual outdoor plans'};
+    if(value<=100)return{label:'Moderate',level:'moderate',action:'Sensitive people take care'};
+    if(value<=150)return{label:'Sensitive groups: higher risk',level:'sensitive',action:'Reduce prolonged exertion'};
+    if(value<=200)return{label:'Unhealthy',level:'unhealthy',action:'Move exercise indoors'};
+    if(value<=300)return{label:'Very unhealthy',level:'very-unhealthy',action:'Avoid outdoor exertion'};
+    return{label:'Hazardous',level:'hazardous',action:'Stay in filtered indoor air'};
   }
-  function findRecipe() {
-    state.ingredients=getIngredients(); state.servings=Number($('#servings').value); state.budget=$('#budget').value;
-    const candidates=recipes.filter(matches).map(recipe=>({recipe,score:getMatchScore(recipe)})).sort((a,b)=>b.score-a.score);
-    if(!candidates.length) return recipes.at(-1);
-    const bestScore=candidates[0].score; const pool=candidates.filter(item=>item.score===bestScore);
-    return pool[Math.floor(Math.random()*pool.length)].recipe;
+  function setReading(message, busy=false, level='unknown') {
+    const box=$('#air-reading'); box.setAttribute('aria-busy',String(busy)); box.dataset.level=level;
+    box.innerHTML=`<span class="reading-dot"></span><span>${escapeHTML(message)}</span>`;
   }
-  function customRecipe() {
-    const incompatible = state.diets.has('vegan')
-      ? /\b(chicken|beef|pork|turkey|meat|fish|seafood|shrimp|egg|eggs|milk|cheese|yogurt|butter|cream|honey)\b/i
-      : state.diets.has('vegetarian')
-        ? /\b(chicken|beef|pork|turkey|meat|fish|seafood|shrimp|anchov|gelatin)\b/i
-        : /$a/;
-    const picked=state.ingredients.filter(item=>!incompatible.test(item)).slice(0,5);
-    return {...recipes.at(-1),ingredients:picked,amounts:picked.map(item=>`As much as you have: ${item}`),steps:[`Gather ${picked.join(', ')||'ingredients that fit your preferences'}. If you have a grain, bean, or leafy green that fits your preferences, add it as a base or side.`,`Warm a pan with a little oil or water. Cook anything firm first, then add softer ingredients.`,`Season with salt and pepper, plus any herbs, spices, citrus, or sauce you enjoy.`,`Taste as you go. Keep raw ingredients and prepared food separate, and cook anything that needs cooking through.`],description:`A flexible ${state.time}-minute starting point${picked.length?` using ${picked.join(', ')}`:' with ingredients compatible with your selected preferences'}. Add a grain or protein if you have one.`};
+  function escapeHTML(value) { return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function numericOrNull(value) { return value===null||value===undefined||value===''?null:(Number.isFinite(Number(value))?Number(value):null); }
+  function formatTime(iso, timezone) {
+    if(!iso) return 'Time unavailable';
+    try { return new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',timeZone:timezone||undefined}).format(new Date(iso)); } catch { return new Date(iso).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
   }
-  function renderRecipe(recipe) {
-    state.current=recipe; const body=$('#results-body'); const title=$('#results-title');
-    if(recipe.custom) recipe=customRecipe();
-    title.textContent='Dinner, figured out';
-    const missing=recipe.ingredients.filter(item=>!state.ingredients.some(input=>input.includes(item)||item.includes(input)));
-    const isSaved=savedMeals.some(item=>item.id===recipe.id);
-    const ingredientHTML=recipe.amounts.map(line=>`<li>${escapeHTML(scaleAmount(line,state.servings))}</li>`).join('');
-    const stepsHTML=recipe.steps.map(step=>`<li>${escapeHTML(step)}</li>`).join('');
-    body.innerHTML=`<div class="meal-summary"><div class="meal-meta"><span>◷ &nbsp;${recipe.time} min</span><span>≈ $${(recipe.cost*state.servings).toFixed(2)} total</span><span>${state.servings} ${state.servings===1?'serving':'servings'}</span></div><h3>${escapeHTML(recipe.title)}</h3><p>${escapeHTML(recipe.description)}</p><div class="meal-actions"><button class="mini-button save-meal" type="button" aria-pressed="${isSaved}">${isSaved?'♥ Saved':'♡ Save meal'}</button><button class="mini-button add-missing" type="button">＋ Add ${missing.length?'missing items':'ingredients'} to list</button></div><details class="recipe-details" open><summary>What you'll need <span>${recipe.amounts.length} items</span></summary><ul>${ingredientHTML||'<li>Use what you have and season to taste.</li>'}</ul></details><details class="recipe-details"><summary>Let's make it <span>${recipe.steps.length} steps</span></summary><ol>${stepsHTML}</ol></details><p class="recipe-note">Cost and cook time are rough estimates. Check labels for allergens and cook food thoroughly.</p></div>`;
-    $('.save-meal',body).addEventListener('click',toggleSaved);
-    $('.add-missing',body).addEventListener('click',()=>addToList(missing.length?missing:recipe.ingredients));
+  function updateReading(data) {
+    state.air=data; const aqi=numericOrNull(data.current?.us_aqi); const pm=numericOrNull(data.current?.pm2_5); const band=classifyAQI(aqi);
+    const parts=[]; if(Number.isFinite(aqi))parts.push(`US AQI ${Math.round(aqi)} · ${band.label}`); if(Number.isFinite(pm))parts.push(`PM2.5 ${pm.toFixed(1)} µg/m³`);
+    setReading(parts.join('  /  ')||'Regional reading unavailable',false,band.level);
+    $('#data-disclaimer').textContent=`Regional model estimate at ${formatTime(data.current?.time,data.timezone)} local time · Source: Open-Meteo / CAMS. Not a roadside sensor; follow local official alerts. Readings vary by street.`;
   }
-  function scaleAmount(text, servings) {
-    const factor=servings/2;
-    return text.replace(/^(\d+(?:\.\d+)?)(?=\s|\b)/,(_,n)=>{const value=Number(n)*factor; return Number.isInteger(value)?String(value):String(Math.round(value*10)/10);});
+  async function fetchAirForPlace(place) {
+    state.place=place; $('#location-name').textContent=`${place.name}${place.admin1?`, ${place.admin1}`:''}, ${place.country||''}`;
+    $('#city-input').value=place.name; setReading('Checking regional forecast…',true);
+    try { updateReading(await requestJSON(`/api/air?latitude=${encodeURIComponent(place.latitude)}&longitude=${encodeURIComponent(place.longitude)}`)); }
+    catch(error) { state.air=null; setReading('Forecast unavailable · use local alerts',false); $('#data-disclaimer').textContent='Could not load a regional forecast. ClearDay can still make a general plan; check your local official air-quality service.'; toast(error.message); }
   }
-  function escapeHTML(text) { return String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
-  function toggleSaved() {
-    if(!state.current) return; const recipe=state.current; const existing=savedMeals.findIndex(item=>item.id===recipe.id);
-    if(existing>=0) { savedMeals.splice(existing,1); toast('Removed from saved meals.'); }
-    else { savedMeals.push({id:recipe.id,title:recipe.title,description:recipe.description}); toast('Saved for next time.'); }
-    storage.write('goodplate:saved',savedMeals); if(state.current) renderRecipe(state.current);
+  async function findPlace(name) {
+    const data=await requestJSON(`/api/geocode?q=${encodeURIComponent(name)}`);
+    if(!Array.isArray(data.results)||!data.results.length) throw new Error('No matching place found. Try a nearby city or spell the name differently.');
+    const exact=data.results.find(item=>item.name.toLowerCase()===name.trim().toLowerCase());
+    return exact||data.results[0];
   }
-  function addToList(items) {
-    const normalized=items.map(normalize).filter(Boolean); let added=0;
-    normalized.forEach(item=>{if(!shoppingList.some(existing=>existing.text===item)){shoppingList.push({text:item,checked:false});added++;}});
-    storage.write('goodplate:shopping',shoppingList); updateListCount(); toast(added?`Added ${added} ${added===1?'item':'items'} to your shopping list.`:'Those ingredients are already on your list.');
+  function getContext() {
+    return {
+      household:$$('input[name="household"]:checked').map(item=>item.value),
+      routines:$$('input[name="routine"]:checked').map(item=>item.value),
+      home:$('#home-setup').value
+    };
   }
-  function updateListCount() { $('#list-count').textContent=String(shoppingList.filter(item=>!item.checked).length); }
-  function openShoppingList() {
-    const rows=shoppingList.map((item,index)=>`<label class="list-row"><input type="checkbox" data-index="${index}" ${item.checked?'checked':''}><span class="${item.checked?'is-checked':''}">${escapeHTML(item.text)}</span><button type="button" data-remove="${index}" class="remove-item" aria-label="Remove ${escapeHTML(item.text)}">×</button></label>`).join('');
-    showDialog('Your shopping list',`<p>Things to pick up for meals you have in mind.</p>${rows?`<div class="shopping-rows">${rows}</div><button type="button" class="clear-list text-button">Clear checked items</button>`:'<p class="dialog-empty">Your list is clear. Find a meal and add its ingredients when you are ready.</p>'}`);
-    $$('#dialog-content input[type=checkbox]').forEach(input=>input.addEventListener('change',()=>{shoppingList[Number(input.dataset.index)].checked=input.checked;storage.write('goodplate:shopping',shoppingList);updateListCount();input.nextElementSibling.classList.toggle('is-checked',input.checked);}));
-    $$('#dialog-content [data-remove]').forEach(button=>button.addEventListener('click',()=>{shoppingList.splice(Number(button.dataset.remove),1);storage.write('goodplate:shopping',shoppingList);updateListCount();openShoppingList();}));
-    const clear=$('.clear-list'); if(clear)clear.addEventListener('click',()=>{shoppingList=shoppingList.filter(item=>!item.checked);storage.write('goodplate:shopping',shoppingList);updateListCount();openShoppingList();});
+  function localPlan(context) {
+    const aqi=numericOrNull(state.air?.current?.us_aqi); const band=classifyAQI(aqi); const high=aqi!==null&&aqi>100; const severe=aqi!==null&&aqi>150;
+    const sensitive=context.household.length>0;
+    const actions=[];
+    if(high) actions.push({title:severe?'Bring outdoor activity indoors':'Choose a gentler outdoor window',body:severe?'Skip outdoor exercise today. Move play, sports, and exercise inside; shorten essential trips, and check the forecast again later.':'For children and people with heart or lung conditions, keep outdoor activity shorter and easier. Check the hourly outlook before a longer trip.',impact:'Less time breathing polluted outdoor air can reduce personal exposure. This does not change the citywide reading.'});
+    else actions.push({title:'Plan outdoor time around the outlook',body:'Use the hourly forecast before school, exercise, or a longer commute. Keep a flexible indoor option if the air worsens.',impact:'Choosing a cleaner time can reduce exposure during that activity; forecasts can shift, so recheck before you leave.'});
+    actions.push({title:'Protect one room at home',body:context.home.includes('HEPA')?'Run the correctly sized HEPA cleaner in the room where your family spends the most time; close outside-facing windows while particle pollution is high.':'If practical, close outside-facing windows while particle pollution is high. A correctly sized HEPA cleaner can help, but low-cost steps like avoiding indoor smoke still matter.',impact:'Reducing particles that enter and are produced indoors can improve the air your household breathes in that space.'});
+    if(context.routines.includes('school or childcare commute')) actions.push({title:'Make the school run lower-exposure',body:high?'Ask whether outdoor pickup or play can move indoors. If walking is necessary, choose quieter side streets where practical, keep the trip brief, and follow school air-quality notices.':'Choose a route away from busy traffic when practical, avoid idling at pickup, and check school air-quality notices.',impact:'A route away from tailpipes may reduce near-road exposure. Turning off an idling vehicle avoids unnecessary exhaust, though one car will not change neighborhood AQI.'});
+    else if(context.routines.includes('commute by road or transit')) actions.push({title:'Make the commute a little cleaner',body:high?'Keep the trip efficient, avoid standing beside idling traffic, and consider a lower-traffic route or transit if practical. Avoid adding an outdoor walk solely to replace a ride on a high-pollution day.':'Consider transit, a shared ride, or a lower-traffic walking route when it fits your trip.',impact:'Replacing solo car distance can lower your trip’s tailpipe emissions; choosing a quieter route can reduce exposure near traffic. Neither is a measured AQI reduction.'});
+    else actions.push({title:'Skip the idling, if a car trip is part of today',body:'Combine errands or switch off the engine during a wait when it is safe to do so.',impact:'Less idling means less avoidable exhaust around homes and pavements. The neighborhood-wide effect depends on many sources and people.'});
+    if(context.routines.includes('cooking on a gas or solid-fuel stove')) actions.push({title:'Clear cooking smoke at the source',body:'Use an exhaust hood vented outdoors if you have one. Otherwise open a window briefly when outdoor air is better, and avoid candles or incense near cooking.',impact:'Source control can reduce smoke and cooking pollutants indoors, lowering what the household breathes.'});
+    if(context.routines.includes('limited budget or no air purifier')) actions.push({title:'A no-purchase step for today',body:'Keep windows closed during a high-particle period if your home stays safely ventilated and comfortable. Avoid smoking, incense, and candles indoors. Do not block required ventilation or combustion vents.',impact:'These steps reduce some particles made indoors without buying equipment. They cannot filter pollution that has already entered.'});
+    if(sensitive) actions.unshift({title:'Give sensitive family members first choice',body:'Children and people with heart or lung conditions may need more caution on polluted days. Let them choose a lower-exertion indoor activity and follow their clinician’s existing action plan.',impact:'Reducing strenuous time in polluted air can lower exposure. This is general guidance, not a substitute for individual medical advice.'});
+    const opening=aqi===null?'No current regional reading is available, so this is a general practical plan.':high?`The regional model is ${band.label.toLowerCase()} right now. Here are practical steps for your household.`:'The regional reading is lower right now, but air quality varies by street and can change. Here are practical steps for your household.';
+    return {band,actions:actions.slice(0,5),opening};
   }
-  function openSavedMeals() {
-    const rows=savedMeals.map(item=>`<button type="button" class="saved-row" data-recipe="${escapeHTML(item.id)}"><span><b>${escapeHTML(item.title)}</b><small>${escapeHTML(item.description)}</small></span><span aria-hidden="true">↗</span></button>`).join('');
-    showDialog('Meals you saved',`<p>Your saved ideas stay in this browser.</p>${rows?`<div class="saved-rows">${rows}</div>`:'<p class="dialog-empty">Nothing saved yet. Find a meal you like and tap “Save meal”.</p>'}`);
-    $$('#dialog-content [data-recipe]').forEach(button=>button.addEventListener('click',()=>{const recipe=recipes.find(item=>item.id===button.dataset.recipe);if(recipe){state.ingredients=getIngredients();renderRecipe(recipe);}$('#info-dialog').close();}));
+  function renderLocalPlan(plan, label='Practical plan') {
+    $('#plan-title').textContent='Your thoughtful next steps';
+    const cards=plan.actions.map((action,index)=>`<article class="action-card"><div class="action-index">${String(index+1).padStart(2,'0')}</div><div><h3>${escapeHTML(action.title)}</h3><p>${escapeHTML(action.body)}</p><div class="why-row"><span class="impact-chip">WHY IT HELPS</span><p>${escapeHTML(action.impact)}</p></div></div></article>`).join('');
+    $('#plan-content').innerHTML=`<p class="plan-intro">${escapeHTML(plan.opening)}</p><div class="action-list">${cards}</div><div class="plan-caveat">These are general exposure-reduction ideas, not medical advice. Follow local emergency alerts and any care plan from your clinician.</div>`;
+    setAIStatus(label);
   }
-  function openAbout() { showDialog('A little more about Goodplate','<h3>Built around your day</h3><p>Share ingredients, a time limit, a rough budget, and optional dietary preferences. Goodplate ranks a small library of practical recipes against those choices and highlights a good fit.</p><h3>Thoughtful by default</h3><p>It works offline after the page loads, needs no account or AI key, and keeps saved meals and list items in this browser only. Estimates are approximate and ingredients are never verified for allergens.</p><h3>For everyone at the table</h3><p>Keyboard-friendly controls, readable contrast, small-screen layouts, and a reduced-motion-aware interface help make everyday planning more comfortable.</p>'); }
-  function openProfile() { showDialog('Your kitchen settings','<p>Goodplate works without an account. Your saved meals and shopping list stay in this browser and can be cleared whenever you like.</p><button class="clear-data mini-button" type="button">Clear saved meals and shopping list</button><p class="dialog-empty">This demo does not send or store your food preferences on a server.</p>'); $('.clear-data').addEventListener('click',()=>{savedMeals=[];shoppingList=[];storage.write('goodplate:saved',savedMeals);storage.write('goodplate:shopping',shoppingList);updateListCount();toast('Your saved data has been cleared.');$('#info-dialog').close();}); }
-
-  $('#planner-form').addEventListener('submit',event=>{event.preventDefault();state.ingredients=getIngredients();const recipe=findRecipe();$('#results-card').setAttribute('aria-busy','true');renderRecipe(recipe);$('#results-card').setAttribute('aria-busy','false');});
-  $('#ingredients').addEventListener('input',updateCount);
-  $$('.segment').forEach(button=>button.addEventListener('click',()=>{$$('.segment').forEach(item=>{item.classList.remove('active');item.setAttribute('aria-pressed','false');});button.classList.add('active');button.setAttribute('aria-pressed','true');state.time=Number(button.dataset.time);}));
-  $$('.chip').forEach(button=>button.addEventListener('click',()=>{const diet=button.dataset.diet;button.setAttribute('aria-pressed',String(!state.diets.has(diet)));if(state.diets.has(diet))state.diets.delete(diet);else state.diets.add(diet);}));
-  $('#servings').addEventListener('change',()=>{if(state.current)renderRecipe(state.current);});
-  $('#budget').addEventListener('change',()=>{state.budget=$('#budget').value;});
-  $('#clear-form').addEventListener('click',()=>{$('#ingredients').value='';$('#budget').value='any';$('#servings').value='2';state.time=15;state.diets.clear();state.current=null;$$('.chip').forEach(button=>button.setAttribute('aria-pressed','false'));$$('.segment').forEach(button=>{const active=button.dataset.time==='15';button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});updateCount();$('#results-title').textContent='A place to start';$('#results-body').innerHTML='<div class="empty-plate" aria-hidden="true"><span class="empty-plate-center">✿</span></div><p class="empty-title">The next good meal starts here.</p><p class="empty-copy">Share a few ingredients above and I’ll find something that fits your time and budget.</p><div class="starter-hint"><span aria-hidden="true">✦</span> <span>Try <b>rice, beans, tomatoes</b> for an easy start</span></div>';});
-  $('#open-list').addEventListener('click',openShoppingList);$('#open-saved').addEventListener('click',openSavedMeals);$('#profile-button').addEventListener('click',openProfile);$('#help-button').addEventListener('click',openAbout);$('#footer-about').addEventListener('click',openAbout);$('.dialog-close').addEventListener('click',()=>$('#info-dialog').close());$('.dialog-done').addEventListener('click',()=>$('#info-dialog').close());$('#info-dialog').addEventListener('click',event=>{if(event.target===$('#info-dialog'))$('#info-dialog').close();});
-  const date=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date());$('#today-label').textContent=date;updateListCount();updateCount();
+  function setAIStatus(message) { $('#ai-status').innerHTML=`<span class="status-dot"></span><span>${escapeHTML(message)}</span>`; }
+  async function generatePlan(event) {
+    if(event)event.preventDefault();
+    const context=getContext(); const planFallback=localPlan(context); const button=$('#make-plan'); const card=$('.plan-card');
+    button.disabled=true;button.classList.add('loading');card.setAttribute('aria-busy','true');setAIStatus('Putting your local outlook and routine together…');
+    try {
+      const reply=await requestJSON('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place:state.place,air:state.air,context})});
+      if(typeof reply.advice!=='string'||!reply.advice.trim())throw new Error('The assistant returned an empty plan.');
+      $('#plan-title').textContent='Your thoughtful next steps';
+      $('#plan-content').innerHTML=`<div class="ai-badge"><span>✳</span> PERSONALIZED WITH GENAI</div><p class="plan-intro">${escapeHTML(reply.summary||planFallback.opening)}</p><div class="assistant-answer">${escapeHTML(reply.advice)}</div><div class="plan-caveat">General information, not medical advice. The reading is a regional forecast estimate. Follow local official alerts and any care plan from your clinician.</div>`;
+      setAIStatus(`Generated with ${reply.model||'AI'} · your selected context was sent to OpenAI for this plan`);
+    } catch(error) {
+      renderLocalPlan(planFallback,'Local safety plan · GenAI is not configured or unavailable');
+      toast(error.message.includes('not configured')?'Local plan ready. Add an OpenAI API key to enable GenAI.':'Local plan ready. GenAI could not connect, so no step is lost.');
+    } finally {button.disabled=false;button.classList.remove('loading');card.setAttribute('aria-busy','false');}
+  }
+  function showDialog(title,content) { $('#dialog-title').textContent=title;$('#dialog-copy').innerHTML=content;$('#info-dialog').showModal(); }
+  function openAbout() {
+    showDialog('A practical guide for hazy days','<h3>What ClearDay does</h3><p>It combines a regional Open-Meteo/CAMS air-quality model estimate with your selected household and routine to suggest practical exposure-reduction steps. The model is not a roadside sensor; local conditions vary.</p><h3>GenAI and your information</h3><p>When configured, the server sends your selected city, modelled air-quality snapshot, and chosen household and routine context to the OpenAI Responses API to create your plan. This app does not save that profile. If GenAI is unavailable, a rules-based local plan is shown instead. Never include names, medical records, or other sensitive personal details.</p><h3>Use with care</h3><p>Advice is general and cannot diagnose or replace medical guidance. Follow official local alerts, clinician instructions, and building ventilation safety requirements.</p>');
+  }
+  function openSources() {
+    showDialog('Sources & how this works','<h3>Air-quality outlook</h3><p>Regional model forecast from <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">Open-Meteo Air Quality API</a>, based on <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noreferrer">Copernicus Atmosphere Monitoring Service (CAMS)</a>. It is a forecast, not a sensor observation. ClearDay labels the US AQI scale to avoid confusing it with another country’s national index.</p><h3>Exposure guidance</h3><p>Read <a href="https://www.airnow.gov/sites/default/files/2023-03/air-quality-guide-for-particle-pollution_0.pdf" target="_blank" rel="noreferrer">AirNow’s particle-pollution guide</a> and the <a href="https://www.who.int/news-room/questions-and-answers/item/air-pollution-personal-interventions-and-risk-communication" target="_blank" rel="noreferrer">WHO guidance on personal interventions and risk communication</a>.</p><h3>Impact, plainly stated</h3><p>Actions can reduce a person’s exposure or avoid some household/vehicle emissions. ClearDay does not estimate how many micrograms or AQI points an individual choice saves. Neighborhood air changes through cumulative action and larger sources.</p><p>See the project README for attribution and limitations.</p>');
+  }
+  $('#location-form').addEventListener('submit',async event=>{event.preventDefault();const value=$('#city-input').value.trim();if(!value){toast('Enter a city or place name.');return;}const button=$('.location-button');button.disabled=true;try{await fetchAirForPlace(await findPlace(value));}catch(error){toast(error.message);}finally{button.disabled=false;}});
+  $('#use-location').addEventListener('click',()=>{
+    if(!navigator.geolocation){toast('Your browser does not offer location access. Search by city instead.');return;}
+    const button=$('#use-location');button.disabled=true;button.textContent='Finding your area…';
+    navigator.geolocation.getCurrentPosition(async position=>{try{const point={name:'Your area',country:'',latitude:position.coords.latitude,longitude:position.coords.longitude};await fetchAirForPlace(point);}catch(error){toast(error.message);}finally{button.disabled=false;button.innerHTML='<span aria-hidden="true">◎</span> Use my location';}},error=>{const message=error.code===1?'Location permission was not granted. Search by city instead.':'Could not read your location. Search by city instead.';toast(message);button.disabled=false;button.innerHTML='<span aria-hidden="true">◎</span> Use my location';},{timeout:10000,maximumAge:600000});
+  });
+  $('#plan-form').addEventListener('submit',generatePlan);$('#starter-plan').addEventListener('click',generatePlan);$('#about-button').addEventListener('click',openAbout);$('#sources-button').addEventListener('click',openSources);$('#dialog-close').addEventListener('click',()=>$('#info-dialog').close());$('#dialog-ok').addEventListener('click',()=>$('#info-dialog').close());$('#info-dialog').addEventListener('click',event=>{if(event.target===$('#info-dialog'))$('#info-dialog').close();});
+  $('#today-date').textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date());
+  fetchAirForPlace(state.place);
 })();
