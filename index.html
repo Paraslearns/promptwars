@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f5ef" />
+    <meta name="description" content="Thoughtful meal plans made around your ingredients, budget, time, and dietary needs." />
+    <title>Goodplate — a little less dinner guesswork</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#main" aria-label="Goodplate home"><span class="brand-mark" aria-hidden="true">g</span><span>goodplate</span></a>
+        <div class="workspace-label">YOUR KITCHEN</div>
+        <nav class="side-nav">
+          <a class="nav-item active" href="#main" aria-current="page"><span aria-hidden="true">◫</span> Meal planner</a>
+          <button class="nav-item" id="open-list"><span aria-hidden="true">▤</span> Shopping list <span class="nav-count" id="list-count">0</span></button>
+          <button class="nav-item" id="open-saved"><span aria-hidden="true">♡</span> Saved meals</button>
+        </nav>
+        <div class="side-spacer"></div>
+        <div class="tip-card"><div class="tip-icon" aria-hidden="true">✳</div><strong>A gentler way to plan.</strong><p>Start with what you already have. The rest can wait.</p></div>
+        <button class="profile-button" id="profile-button"><span class="avatar">J</span><span><b>Your kitchen</b><small>Preferences &amp; settings</small></span><span class="chevron">⌄</span></button>
+      </aside>
+
+      <main id="main" class="main-content">
+        <header class="topbar"><div class="breadcrumbs">YOUR SPACE <span>/</span> <b>MEAL PLANNER</b></div><div class="top-actions"><span class="today-label" id="today-label"></span><button class="icon-button" id="help-button" aria-label="About Goodplate" title="About Goodplate">?</button></div></header>
+        <section class="hero" aria-labelledby="page-title"><div class="hero-copy"><div class="eyebrow"><span class="sparkle">✳</span> MADE AROUND YOUR REAL LIFE</div><h1 id="page-title">What sounds good<br />for <em>your kind of day?</em></h1><p>Tell me what you have, how much time you've got, and what feels right. I'll take it from there.</p></div><div class="hero-art" aria-hidden="true"><div class="art-sun"></div><div class="art-plate"><span class="plate-food food-one"></span><span class="plate-food food-two"></span><span class="plate-food food-three"></span><span class="plate-food food-four"></span><span class="plate-leaf">✿</span></div><div class="art-spark spark-a">✳</div><div class="art-spark spark-b">·</div><div class="art-leaf">⌁</div></div></section>
+
+        <div class="planner-grid">
+          <section class="form-card" aria-label="Meal preferences">
+            <div class="card-heading"><div><span class="step-tag">YOUR INPUT</span><h2>Set the table</h2></div><button type="button" class="text-button" id="clear-form">Start fresh <span aria-hidden="true">↗</span></button></div>
+            <form id="planner-form">
+              <fieldset class="form-section"><legend><span class="section-icon pantry-icon" aria-hidden="true">▦</span> What's already in your kitchen?</legend><label class="sr-only" for="ingredients">Ingredients you have</label><textarea id="ingredients" rows="2" placeholder="e.g. chickpeas, spinach, half a lemon"></textarea><div class="helper-row"><span>Separate ingredients with commas</span><span id="ingredient-count">0 ingredients</span></div></fieldset>
+              <div class="form-row"><fieldset class="form-section"><legend><span class="section-icon time-icon" aria-hidden="true">◷</span> How much time?</legend><div class="segmented" role="group" aria-label="Available cooking time"><button class="segment active" type="button" data-time="15" aria-pressed="true">15 min</button><button class="segment" type="button" data-time="30" aria-pressed="false">30 min</button><button class="segment" type="button" data-time="45" aria-pressed="false">45 min</button></div></fieldset><fieldset class="form-section"><legend><span class="section-icon budget-icon" aria-hidden="true">$</span> Budget per serving</legend><div class="select-wrap"><select id="budget" aria-label="Budget per serving"><option value="any">Any budget</option><option value="low">Keep it low · under $3</option><option value="medium">A little room · under $6</option></select><span aria-hidden="true">⌄</span></div></fieldset></div>
+              <fieldset class="form-section dietary-section"><legend><span class="section-icon heart-icon" aria-hidden="true">♡</span> Anything to keep in mind?</legend><div class="chip-list" role="group" aria-label="Dietary preferences"><button type="button" class="chip" data-diet="vegetarian" aria-pressed="false">🌱 &nbsp;Vegetarian</button><button type="button" class="chip" data-diet="vegan" aria-pressed="false">🌿 &nbsp;Vegan</button><button type="button" class="chip" data-diet="gluten-free" aria-pressed="false">Gluten-free</button><button type="button" class="chip" data-diet="dairy-free" aria-pressed="false">Dairy-free</button></div><p class="safety-note">For allergies, check every ingredient label. These suggestions can't verify cross-contamination.</p></fieldset>
+              <div class="form-footer"><label class="servings-control" for="servings">Cooking for <select id="servings"><option value="1">1 person</option><option value="2" selected>2 people</option><option value="3">3 people</option><option value="4">4 people</option></select><span aria-hidden="true">⌄</span></label><button class="primary-button" type="submit"><span>Find my meal</span><span class="button-arrow" aria-hidden="true">↗</span></button></div>
+            </form>
+          </section>
+
+          <aside class="right-column"><section class="results-card" id="results-card" aria-live="polite" aria-busy="false"><div class="results-top"><div><span class="step-tag">YOUR LITTLE PLAN</span><h2 id="results-title">A place to start</h2></div><span class="result-spark" aria-hidden="true">✳</span></div><div id="results-body" class="results-body"><div class="empty-plate" aria-hidden="true"><span class="empty-plate-center">✿</span></div><p class="empty-title">The next good meal starts here.</p><p class="empty-copy">Share a few ingredients above and I'll find something that fits your time and budget.</p><div class="starter-hint"><span aria-hidden="true">✦</span> <span>Try <b>rice, beans, tomatoes</b> for an easy start</span></div></div></section><section class="pantry-card"><div class="pantry-card-icon" aria-hidden="true">✳</div><div><b>Waste less, enjoy more.</b><p>Using up what you already own is the most affordable ingredient of all.</p></div></section><p class="privacy-note"><span aria-hidden="true">◈</span> Food preferences stay on this device.</p></aside>
+        </div>
+        <footer class="page-footer"><span>Made with care, for the everyday dinner question.</span><button class="footer-link" id="footer-about">How Goodplate works</button></footer>
+      </main>
+    </div>
+
+    <dialog id="info-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><div class="dialog-symbol" aria-hidden="true">✳</div><button class="icon-button dialog-close" aria-label="Close dialog">×</button></div><h2 id="dialog-title">A little more about Goodplate</h2><div id="dialog-content" class="dialog-content"></div><button class="primary-button dialog-done">Sounds good <span class="button-arrow" aria-hidden="true">↗</span></button></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
