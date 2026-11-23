@@ -1,0 +1,9 @@
+{
+  "name": "@clearday/database",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ClearDay MongoDB connection, schema, and saved-plan repository",
+  "dependencies": {
+    "mongodb": "^7.8.0"
+  }
+}

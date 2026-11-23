@@ -15,10 +15,10 @@
     <aside class="sidebar" aria-label="Main navigation">
       <a class="brand" href="#main"><span class="brand-icon" aria-hidden="true">✳</span><span>clearday</span></a>
       <p class="side-label">YOUR AIR, YOUR DAY</p>
-      <nav class="side-nav"><a class="nav-link active" href="#main" aria-current="page"><span aria-hidden="true">◷</span> Today's plan</a><a class="nav-link" href="#guide"><span aria-hidden="true">⌂</span> Cleaner indoors</a><a class="nav-link" href="#actions"><span aria-hidden="true">↗</span> Small changes</a></nav>
+      <nav class="side-nav"><a class="nav-link active" href="#main" aria-current="page"><span aria-hidden="true">◷</span> Today's plan</a><a class="nav-link" href="#guide"><span aria-hidden="true">⌂</span> Cleaner indoors</a><a class="nav-link" href="#actions"><span aria-hidden="true">↗</span> Small changes</a><button class="nav-link nav-button" id="open-saved" type="button"><span aria-hidden="true">▤</span> Saved plans</button></nav>
       <div class="sidebar-spacer"></div>
       <div class="side-note"><span aria-hidden="true">✧</span><b>One day at a time.</b><p>Small choices can protect the people you love and support cleaner streets.</p></div>
-      <div class="sidebar-foot"><span class="privacy-dot" aria-hidden="true"></span> Private by design</div>
+      <div class="sidebar-foot"><span class="privacy-dot" id="db-dot" aria-hidden="true"></span><span id="db-status">MongoDB connection checking</span></div>
     </aside>
 
     <main id="main" class="main">

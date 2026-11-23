@@ -1,0 +1,9 @@
+{
+  "name": "@clearday/backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ClearDay API and MongoDB-backed saved plans",
+  "dependencies": {
+    "mongodb": "^7.8.0"
+  }
+}
