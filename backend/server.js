@@ -514,6 +514,7 @@ app.use((error, _req, res, _next) => {
 });
 
 async function connectMongo() {
+  if (plans && users && sessions) return true;
   try {
     await mongoClient.connect();
     const database = mongoClient.db(databaseName);
@@ -596,10 +597,12 @@ async function connectMongo() {
     await sessions.createIndex({ tokenHash: 1 }, { unique: true, name: 'sessions_token_unique' });
     await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'sessions_expiry' });
     console.log(`Prompt Wars connected to MongoDB database "${databaseName}".`);
+    return true;
   } catch (error) {
     plans = undefined;
     console.error(`MongoDB is unavailable (${error.name}); saved plans will retry in the background.`);
     setTimeout(connectMongo, 12000).unref();
+    return false;
   }
 }
 
@@ -616,9 +619,13 @@ async function startServer() {
   server.on('error', (error) => { console.error(`ClearDay API could not start: ${error.message}`); process.exitCode = 1; });
 }
 
-startServer().catch((error) => {
-  console.error(`ClearDay API could not start: ${error.message}`);
-  process.exitCode = 1;
-});
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error(`ClearDay API could not start: ${error.message}`);
+    process.exitCode = 1;
+  });
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+module.exports = { app, connectMongo, databaseName };
