@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity,
   ArrowRight,
@@ -13,10 +13,13 @@ import {
   Leaf,
   LoaderCircle,
   MapPin,
+  Moon,
   Navigation,
+  RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
+  Sun,
   Trash2,
   Train,
   Users,
@@ -48,6 +51,8 @@ interface AirData {
   current: { us_aqi?: number | null; pm2_5?: number | null; pm10?: number | null; time?: string | null };
   hourly?: { time?: string[]; us_aqi?: (number | null)[]; pm2_5?: (number | null)[] };
   timezone?: string;
+  grid?: { latitude: number; longitude: number };
+  source?: string;
 }
 interface AdviceAction {
   title: string;
@@ -69,6 +74,20 @@ interface SavedPlan extends Plan {
   forecastAt: string | null;
   createdAt: string;
   expiresAt: string;
+}
+
+interface Preferences {
+  household: Household[];
+  routines: Routine[];
+  home: HomeSetup;
+  place: Place;
+}
+
+interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  preferences: Preferences;
 }
 
 const homeOptions: { value: HomeSetup; label: string }[] = [
@@ -175,11 +194,17 @@ function formatClock(value: string | null | undefined, timeZone?: string) {
 }
 
 function App() {
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    try { return window.localStorage.getItem("promptwars-theme") === "dark" ? "dark" : "light"; }
+    catch { return "light"; }
+  });
   const [place, setPlace] = useState<Place>({ name: "Delhi", country: "India", latitude: 28.6139, longitude: 77.209 });
   const [cityInput, setCityInput] = useState("Delhi");
   const [air, setAir] = useState<AirData | null>(null);
   const [airLoading, setAirLoading] = useState(true);
   const [airError, setAirError] = useState("");
+  const [airCheckedAt, setAirCheckedAt] = useState<number | null>(null);
+  const airRequestId = useRef(0);
   const [household, setHousehold] = useState<Household[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [home, setHome] = useState<HomeSetup>(homeOptions[0].value);
@@ -187,43 +212,103 @@ function App() {
   const [planSource, setPlanSource] = useState<"genai" | "local">("local");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Ready when you are");
-  const [dbAvailable, setDbAvailable] = useState(false);
+  const [dbAvailable, setDbAvailable] = useState<boolean | null>(null);
+  const [aiProvider, setAiProvider] = useState<string | null>(null);
+  const [aiConfigured, setAiConfigured] = useState(false);
   const [modal, setModal] = useState<"about" | "sources" | "saved" | "view" | null>(null);
   const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<SavedPlan | null>(null);
   const [savedLoading, setSavedLoading] = useState(false);
   const [toast, setToast] = useState("");
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [profileReady, setProfileReady] = useState(false);
   const [dateLabel] = useState(() => new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date()));
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { window.localStorage.setItem("promptwars-theme", theme); } catch { /* Theme still works for this session. */ }
+  }, [theme]);
 
   const aqi = air?.current?.us_aqi ?? null;
   const pm25 = air?.current?.pm2_5 ?? null;
   const band = useMemo(() => airBand(aqi), [aqi]);
   const locationLabel = `${place.name}${place.admin1 ? `, ${place.admin1}` : ""}${place.country ? `, ${place.country}` : ""}`;
 
-  async function loadAir(nextPlace: Place) {
-    setPlace(nextPlace);
-    setCityInput(nextPlace.name);
-    setAirLoading(true);
+  async function refreshAir(nextPlace: Place, showLoading = false) {
+    const requestId = ++airRequestId.current;
+    if (showLoading) setAirLoading(true);
     setAirError("");
-    setAir(null);
     try {
       const response = await api<AirData>(`/air?latitude=${encodeURIComponent(nextPlace.latitude)}&longitude=${encodeURIComponent(nextPlace.longitude)}`);
+      if (requestId !== airRequestId.current) return;
       setAir(response);
+      setAirCheckedAt(Date.now());
     } catch (error) {
+      if (requestId !== airRequestId.current) return;
       setAirError(error instanceof Error ? error.message : "The local forecast is unavailable.");
     } finally {
-      setAirLoading(false);
+      if (requestId === airRequestId.current) setAirLoading(false);
     }
   }
 
+  async function loadAir(nextPlace: Place) {
+    setPlace(nextPlace);
+    setCityInput(nextPlace.name);
+    setAir(null);
+    setAirCheckedAt(null);
+    await refreshAir(nextPlace, true);
+  }
+
   useEffect(() => {
-    void loadAir({ name: "Delhi", country: "India", latitude: 28.6139, longitude: 77.209 });
-    void api<{ database: boolean }>("/health").then((health) => setDbAvailable(health.database)).catch(() => setDbAvailable(false));
+    let active = true;
+    void api<{ user: UserProfile | null }>("/auth/me").then(async ({ user: currentUser }) => {
+      if (!active) return;
+      setUser(currentUser);
+      if (currentUser) {
+        const prefs = currentUser.preferences;
+        setHousehold(prefs.household);
+        setRoutines(prefs.routines);
+        setHome(prefs.home);
+        setProfileReady(true);
+        await loadAir(prefs.place);
+      }
+    }).catch(() => { if (active) setUser(null); }).finally(() => { if (active) setAuthLoading(false); });
+    void api<{ database: boolean; aiConfigured: boolean; aiProvider: string | null }>("/health").then((health) => {
+      setDbAvailable(health.database);
+      setAiConfigured(health.aiConfigured);
+      setAiProvider(health.aiProvider);
+    }).catch(() => { setDbAvailable(false); setAiConfigured(false); setAiProvider(null); });
     const timer = window.setInterval(() => {
-      void api<{ database: boolean }>("/health").then((health) => setDbAvailable(health.database)).catch(() => setDbAvailable(false));
+      void api<{ database: boolean; aiConfigured: boolean; aiProvider: string | null }>("/health").then((health) => {
+        setDbAvailable(health.database);
+        setAiConfigured(health.aiConfigured);
+        setAiProvider(health.aiProvider);
+      }).catch(() => { setDbAvailable(false); setAiConfigured(false); setAiProvider(null); });
     }, 12000);
-    return () => window.clearInterval(timer);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const timer = window.setInterval(() => { void refreshAir(place); }, 15 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [user, place.latitude, place.longitude]);
+
+  useEffect(() => {
+    if (!user || !profileReady) return;
+    const timer = window.setTimeout(() => {
+      void api("/profile/preferences", {
+        method: "PATCH",
+        body: JSON.stringify({ context: { household, routines, home }, place }),
+      }).catch(() => setToast("Could not update your saved preferences. Check your connection and try again."));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [user, profileReady, household, routines, home, place]);
 
   useEffect(() => {
     if (!toast) return;
@@ -292,14 +377,13 @@ function App() {
       });
       setPlan(generated);
       setPlanSource("genai");
-      setStatus("Personalized with GenAI · selected context sent to OpenAI for this plan");
+      setStatus(`Personalized with ${aiProvider || "GenAI"} · selected context used for this plan`);
     } catch (error) {
       setPlan(fallback);
       setPlanSource("local");
-      setStatus("Local safety plan · GenAI is not configured or unavailable");
-      setToast(error instanceof Error && error.message.includes("not configured")
-        ? "Local plan ready. Add an OpenAI API key to enable GenAI."
-        : "Local plan ready. GenAI could not connect, so no step is lost.");
+      const detail = error instanceof Error ? error.message : "GenAI could not connect.";
+      setStatus(`Local safety plan · ${detail}`);
+      setToast(`${detail} Your local plan is ready.`);
     } finally {
       setBusy(false);
     }
@@ -355,6 +439,43 @@ function App() {
     setModal("view");
   }
 
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthBusy(true);
+    setAuthError("");
+    const form = new FormData(event.currentTarget);
+    const body = Object.fromEntries(form.entries());
+    try {
+      const result = await api<{ user: UserProfile }>(`/auth/${authMode === "register" ? "register" : "login"}`, {
+        method: "POST", body: JSON.stringify(body),
+      });
+      setUser(result.user);
+      setHousehold(result.user.preferences.household);
+      setRoutines(result.user.preferences.routines);
+      setHome(result.user.preferences.home);
+      setProfileReady(true);
+      await loadAir(result.user.preferences.place);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "We could not sign you in. Please try again.");
+    } finally { setAuthBusy(false); }
+  }
+
+  async function logout() {
+    try { await api("/auth/logout", { method: "POST" }); }
+    finally {
+      setUser(null);
+      setProfileReady(false);
+      setHousehold([]);
+      setRoutines([]);
+      setHome(homeOptions[0].value);
+      setPlan(null);
+      setSavedPlans([]);
+    }
+  }
+
+  if (authLoading) return <main className="auth-screen"><div className="auth-panel auth-loading"><span className="brand-icon"><Sparkles size={18} /></span><p>Preparing your air plan…</p></div></main>;
+  if (!user) return <AuthPage mode={authMode} theme={theme} onThemeToggle={() => setTheme((current) => current === "light" ? "dark" : "light")} onModeChange={(mode) => { setAuthMode(mode); setAuthError(""); }} onSubmit={submitAuth} busy={authBusy} error={authError} />;
+
   return (
     <div className="page-shell">
       <a className="skip-link" href="#main">Skip to main content</a>
@@ -368,19 +489,19 @@ function App() {
           <button className="side-link" type="button" onClick={() => void openSavedPlans()}><Bookmark size={17} /> Saved plans</button>
         </nav>
         <div className="side-grow" />
-        <div className="side-note"><Sparkles size={17} className="text-amber-700" /><strong className="mt-2 block text-[11px]">One day at a time.</strong><p>Small choices can protect the people you love and support cleaner streets.</p></div>
-        <div className="side-footer"><span className={`side-footer-dot ${dbAvailable ? "" : "!bg-amber-600"}`} /><span>{dbAvailable ? "MongoDB ready · saved plans enabled" : "MongoDB offline · saved plans unavailable"}</span></div>
+        <div className="side-note"><Sparkles size={17} className="text-amber-700" /><strong className="mt-2 block text-sm">One day at a time.</strong><p>Small choices can protect the people you love and support cleaner streets.</p></div>
+        <div className="side-footer"><span className={`side-footer-dot ${dbAvailable === true ? "" : "!bg-amber-600"}`} /><span>{dbAvailable === null ? "Checking MongoDB connection…" : dbAvailable ? "MongoDB ready · saved plans enabled" : "MongoDB offline · saved plans unavailable"}</span><span className={`side-footer-dot ${aiConfigured ? "" : "!bg-amber-600"}`} /><span>{aiConfigured ? `${aiProvider || "GenAI"} configured` : "GenAI not configured"}</span></div>
       </aside>
 
       <main id="main" className="main-area">
-        <header className="topbar"><div className="breadcrumb">YOUR SPACE <span className="px-2 text-stone-300">/</span> <b>WINTER AIR PLAN</b></div><div className="topbar-right"><span>{dateLabel}</span><button className="round-button" type="button" aria-label="About ClearDay" onClick={() => setModal("about")}><CircleHelp size={14} /></button></div></header>
+        <header className="topbar"><div className="breadcrumb">YOUR SPACE <span className="px-2 text-stone-300">/</span> <b>WINTER AIR PLAN</b></div><div className="topbar-right"><span>{dateLabel}</span><ThemeToggle theme={theme} onToggle={() => setTheme((current) => current === "light" ? "dark" : "light")} /><span className="welcome-user">Hi, {user.name.split(" ")[0]}</span><button className="text-button" type="button" onClick={() => void logout()}>Sign out</button><button className="round-button" type="button" aria-label="About ClearDay" onClick={() => setModal("about")}><CircleHelp size={14} /></button></div></header>
         <section className="hero">
-          <div><div className="eyebrow flex items-center gap-2 text-[9px] font-bold tracking-[1.3px] text-[#738d75]"><Sparkles size={14} className="text-amber-700" /> A LITTLE MORE CLARITY FOR HAZY DAYS</div><h1>Make room for<br /><em>an easier breath.</em></h1><p>A calmer plan for your family, your neighborhood, and the air you share.</p></div>
+          <div><div className="eyebrow flex items-center gap-2 text-sm font-bold tracking-[1.3px] text-[#738d75]"><Sparkles size={14} className="text-amber-700" /> A LITTLE MORE CLARITY FOR HAZY DAYS</div><h1>Make room for<br /><em>an easier breath.</em></h1><p>A calmer plan for your family, your neighborhood, and the air you share.</p></div>
           <div className="hero-art" aria-hidden="true"><div className="hero-orb" /><div className="hero-sun" /><div className="hero-hill back" /><div className="hero-hill front" /><div className="hero-city"><span /><span /><span /><span /></div><div className="air-line one" /><div className="air-line two" /><div className="air-line three" /><Wind className="absolute bottom-4 right-2 rotate-[-35deg] text-[#728f76]" size={28} /></div>
         </section>
 
         <section className="location-panel" aria-label="Location and air quality">
-          <div className="location-info"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#edf4ed] text-[#357355]"><MapPin size={17} /></span><div><span className="micro-label">YOUR LOCAL AIR OUTLOOK</span><div className="location-name">{locationLabel}</div></div></div>
+          <div className="location-info"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#edf4ed] text-[#357355]"><MapPin size={17} /></span><div><span className="micro-label">CURRENT AQI FOR {place.name.toUpperCase()}</span><div className="location-name">{locationLabel}</div></div></div>
           <form className="location-form" onSubmit={(event) => void searchPlace(event)}><label className="sr-only" htmlFor="city">City or place</label><input id="city" value={cityInput} onChange={(event) => setCityInput(event.target.value)} placeholder="Enter a city" maxLength={80} autoComplete="address-level2" /><button type="submit" aria-label="Search city"><Search size={14} /><span className="ml-1">Update</span></button></form>
           <button className="location-action" type="button" onClick={useMyLocation}><Navigation size={14} /> Use my location</button>
           <div className={`air-reading ${band.tone}`} aria-live="polite" aria-busy={airLoading}>
@@ -388,10 +509,11 @@ function App() {
             <span>{airLoading ? "Checking outlook…" : airError ? "Forecast unavailable" : `US AQI ${aqi == null ? "—" : Math.round(aqi)} · ${band.label}`}</span>
             {pm25 !== null && !airLoading && <span className="ml-1 border-l border-current/20 pl-2">PM2.5 {pm25.toFixed(1)} µg/m³</span>}
           </div>
+          <button className="location-action" type="button" onClick={() => void refreshAir(place, true)} disabled={airLoading} aria-label="Refresh local air quality now"><RefreshCw size={14} className={airLoading ? "animate-spin" : ""} /> Refresh</button>
         </section>
         <p className="data-disclaimer">{airError || (air?.current?.time
-          ? `Regional model estimate at ${formatClock(air.current.time, air.timezone)} local time · Source: Open-Meteo / CAMS. Not a roadside sensor; readings vary by street.`
-          : "Modelled regional forecast, not a roadside monitor. Forecasts can differ from local measurements.")}</p>
+          ? `Checked ${airCheckedAt ? new Date(airCheckedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "just now"} · ${place.name} current model reading for ${formatClock(air.current.time, air.timezone)} local time${air.grid ? ` · Nearest grid ${air.grid.latitude.toFixed(2)}, ${air.grid.longitude.toFixed(2)}` : ""} · Open-Meteo / CAMS. Rechecked every 15 minutes; model data is not a roadside sensor.`
+          : `Loading the latest regional air-quality estimate for ${place.name}. This is modelled data, not a roadside monitor.`)}</p>
 
         <section className="workspace-grid">
           <div className="stack">
@@ -448,6 +570,42 @@ function App() {
   );
 }
 
+function AuthPage({ mode, theme, onThemeToggle, onModeChange, onSubmit, busy, error }: {
+  mode: "login" | "register";
+  theme: "light" | "dark";
+  onThemeToggle: () => void;
+  onModeChange: (mode: "login" | "register") => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  busy: boolean;
+  error: string;
+}) {
+  const registering = mode === "register";
+  return <main className="auth-screen">
+    <header className="auth-topbar"><a className="sidebar-brand" href="/" aria-label="ClearDay home"><span className="brand-icon"><Sparkles size={18} /></span> clearday</a><span>YOUR AIR, YOUR DAY</span><ThemeToggle theme={theme} onToggle={onThemeToggle} /></header>
+    <div className="auth-layout">
+      <section className="auth-story"><span className="auth-kicker"><Leaf size={15} /> A LITTLE MORE CLARITY FOR HAZY DAYS</span><h1>Better air choices,<br /><em>made for your day.</em></h1><p>Keep your household needs and routines together so every plan feels a little more personal.</p><div className="auth-benefits"><span><MapPin size={17} /> Your saved local outlook</span><span><Users size={17} /> Advice shaped around your household</span><span><Bookmark size={17} /> Your own private saved plans</span></div><div className="auth-orb" aria-hidden="true" /></section>
+      <section className="auth-panel" aria-labelledby="auth-title"><div className="auth-panel-heading"><span className="overline">YOUR PERSONAL AIR SPACE</span><h2 id="auth-title">{registering ? "Create your account" : "Welcome back"}</h2><p>{registering ? "A few details, then we’ll tailor the plan to your household." : "Sign in to pick up your household’s air plan."}</p></div>
+        <form className="auth-form" onSubmit={onSubmit}>
+          {registering && <label>Your name<input autoComplete="name" name="name" type="text" minLength={2} maxLength={60} placeholder="How should we greet you?" required /></label>}
+          <label>Email address<input autoComplete="email" name="email" type="email" maxLength={254} placeholder="you@example.com" required /></label>
+          <label>Password<input autoComplete={registering ? "new-password" : "current-password"} name="password" type="password" minLength={registering ? 10 : 1} maxLength={128} placeholder={registering ? "At least 10 characters" : "Your password"} required /></label>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : registering ? "Create my account" : "Sign in"}<ArrowUpRight size={17} /></button>
+        </form>
+        <p className="auth-switch">{registering ? "Already have an account?" : "New to ClearDay?"} <button type="button" onClick={() => onModeChange(registering ? "login" : "register")}>{registering ? "Sign in" : "Create an account"}</button></p>
+        <p className="auth-privacy"><ShieldCheck size={14} /> Your household selections and location stay in your ClearDay profile. Never enter names or medical records for other people.</p>
+      </section>
+    </div>
+    <footer className="auth-footer">Regional forecasts · Practical steps · Your choices stay yours</footer>
+  </main>;
+}
+
+function ThemeToggle({ theme, onToggle }: { theme: "light" | "dark"; onToggle: () => void }) {
+  const nextTheme = theme === "light" ? "dark" : "light";
+  const Icon = nextTheme === "dark" ? Moon : Sun;
+  return <button className="theme-toggle" type="button" onClick={onToggle} aria-label={`Switch to ${nextTheme} theme`} title={`Switch to ${nextTheme} theme`}><Icon size={15} /><span>{nextTheme === "dark" ? "Dark" : "Light"}</span></button>;
+}
+
 function PlanContent({ plan, source, onSave }: { plan: Plan; source: "genai" | "local"; onSave: () => void }) {
   return <div>
     {source === "genai" && <div className="ai-badge"><Sparkles size={12} /> PERSONALIZED WITH GENAI</div>}
@@ -456,7 +614,7 @@ function PlanContent({ plan, source, onSave }: { plan: Plan; source: "genai" | "
       <span className="action-index">{String(index + 1).padStart(2, "0")}</span><div><h3>{action.title}</h3><p>{action.do}</p><div className="action-meta"><div className="meta-row"><span>Why it fits</span><p>{action.why_fit}</p></div><div className="meta-row"><span>Direct impact</span><p>{action.direct_impact}</p></div></div><span className="impact-tag">{action.impact_type === "Personal exposure" ? <Wind size={10} /> : <Leaf size={10} />}{action.impact_type}</span></div>
     </article>)}</div>
     <div className="plan-caveat">{plan.caveat}</div>
-    <button className="save-plan-button mt-3 inline-flex items-center gap-2 rounded-md border border-[#dce8d9] bg-[#f1f6ef] px-3 py-2 text-[9px] font-semibold text-[#456b4c] hover:border-[#8eaa8f]" type="button" onClick={onSave}><Bookmark size={13} /> Save this plan in MongoDB for 30 days</button>
+    <button className="save-plan-button mt-3 inline-flex items-center gap-2 rounded-md border border-[#dce8d9] bg-[#f1f6ef] px-3 py-2 text-sm font-semibold text-[#456b4c] hover:border-[#8eaa8f]" type="button" onClick={onSave}><Bookmark size={13} /> Save this plan in MongoDB for 30 days</button>
   </div>;
 }
 
@@ -465,7 +623,7 @@ function GuideItem({ number, title, children }: { number: string; title: string;
 }
 
 function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><span className="inline-flex items-center gap-2 text-[12px] font-bold text-[#357355]"><Sparkles size={14} /> clearday</span><button className="round-button" type="button" aria-label="Close dialog" onClick={onClose}><X size={15} /></button></div><h2 id="modal-title">{title}</h2><div className="modal-copy">{children}</div><button className="primary-button mt-4" type="button" onClick={onClose}>Got it <ArrowUpRight size={14} /></button></section></div>;
+  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><span className="inline-flex items-center gap-2 text-sm font-bold text-[#357355]"><Sparkles size={14} /> clearday</span><button className="round-button" type="button" aria-label="Close dialog" onClick={onClose}><X size={15} /></button></div><h2 id="modal-title">{title}</h2><div className="modal-copy">{children}</div><button className="primary-button mt-4" type="button" onClick={onClose}>Got it <ArrowUpRight size={14} /></button></section></div>;
 }
 
 function modalTitle(modal: "about" | "sources" | "saved" | "view", plan: SavedPlan | null) {
@@ -476,7 +634,7 @@ function modalTitle(modal: "about" | "sources" | "saved" | "view", plan: SavedPl
 }
 
 function AboutContent() {
-  return <><h3>What ClearDay does</h3><p>It combines a regional Open-Meteo/CAMS air-quality model estimate with your selected household and routine to suggest practical exposure-reduction steps. This is a forecast, not a roadside sensor.</p><h3>GenAI and your information</h3><p>When configured, your selected city, air-quality snapshot, and chosen household and routine context go to the OpenAI Responses API for a plan. ClearDay does not save that profile. Never enter names, medical records, or other sensitive personal details.</p><h3>Saved plans</h3><p>Only plans you explicitly save are stored in MongoDB. They expire after 30 days and can be deleted sooner. A saved answer can mention health-related selections, so save only if you are comfortable retaining it.</p><h3>Use with care</h3><p>Advice is general and cannot diagnose or replace medical guidance. Follow local alerts, clinician instructions, and building ventilation safety requirements.</p></>;
+  return <><h3>What ClearDay does</h3><p>It combines a regional Open-Meteo/CAMS air-quality model estimate with your selected household and routine to suggest practical exposure-reduction steps. This is a forecast, not a roadside sensor.</p><h3>Your profile and GenAI</h3><p>Your email, display name, and chosen household, routines, home setup, and preferred forecast location are saved to your ClearDay account. When configured, only the selected context and current air snapshot go to the active GenAI provider for a plan. Do not enter medical records or other sensitive personal details.</p><h3>Saved plans</h3><p>Saved plans are private to your account, expire after 30 days, and can be deleted sooner. A saved answer can mention health-related selections, so save only if you are comfortable retaining it.</p><h3>Use with care</h3><p>Advice is general and cannot diagnose or replace medical guidance. Follow local alerts, clinician instructions, and building ventilation safety requirements.</p></>;
 }
 
 function SourcesContent() {
@@ -490,7 +648,7 @@ function SavedContent({ plans, loading, onView, onDelete }: { plans: SavedPlan[]
 }
 
 function SavedPlanContent({ plan, onDelete }: { plan: SavedPlan; onDelete: () => void }) {
-  return <><p>{plan.summary}</p><div className="saved-advice">{plan.actions.map((action, index) => <article className="action-card" key={`${action.title}-${index}`}><span className="action-index">{index + 1}</span><div><h3>{action.title}</h3><p>{action.do}</p><div className="action-meta"><div className="meta-row"><span>Why it fits</span><p>{action.why_fit}</p></div><div className="meta-row"><span>Direct impact · {action.impact_type}</span><p>{action.direct_impact}</p></div></div></div></article>)}<p className="mt-3">{plan.caveat}</p></div><button className="mt-4 inline-flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[9px] font-semibold text-red-800" type="button" onClick={onDelete}><Trash2 size={13} /> Delete this saved plan</button></>;
+  return <><p>{plan.summary}</p><div className="saved-advice">{plan.actions.map((action, index) => <article className="action-card" key={`${action.title}-${index}`}><span className="action-index">{index + 1}</span><div><h3>{action.title}</h3><p>{action.do}</p><div className="action-meta"><div className="meta-row"><span>Why it fits</span><p>{action.why_fit}</p></div><div className="meta-row"><span>Direct impact · {action.impact_type}</span><p>{action.direct_impact}</p></div></div></div></article>)}<p className="mt-3">{plan.caveat}</p></div><button className="mt-4 inline-flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800" type="button" onClick={onDelete}><Trash2 size={13} /> Delete this saved plan</button></>;
 }
 
 export default App;

@@ -9,4 +9,5 @@ __pycache__/
 *.py[cod]
 database/data/
 database/clearday-data/
+database/promptwars-data/
 database/*.log*

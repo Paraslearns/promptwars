@@ -2,8 +2,10 @@
   "name": "clearday-winter-air-assistant",
   "version": "1.0.0",
   "private": true,
-  "workspaces": ["frontend"],
-  "description": "ClearDay: a FastAPI, React, TypeScript, Tailwind, and MongoDB winter air-quality assistant",
+  "workspaces": [
+    "frontend"
+  ],
+  "description": "ClearDay: an Express, React, TypeScript, Tailwind, and MongoDB winter air-quality assistant",
   "scripts": {
     "start": "node dev.js",
     "dev": "node dev.js",
@@ -11,5 +13,10 @@
   },
   "engines": {
     "node": ">=20.19"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongodb": "^7.9.1",
+    "openai": "^7.62.0"
   }
 }
